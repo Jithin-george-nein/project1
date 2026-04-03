@@ -1,13 +1,15 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Robotics IDE</title>
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-    <div class="container">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Professional Robotics IDE</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/index.tsx"></script>
+  </body>
+</html>
         <!-- Header -->
         <header class="header">
             <div class="logo">
@@ -48,23 +50,19 @@
                     <div id="tutorials" class="tab-content">
                         <h3>Tutorials</h3>
                         <ul class="tutorial-list">
-                            <li data-tutorial="intro">1. Introduction to Robot Programming</li>
+                            <li data-tutorial="intro">1. Introduction</li>
                             <li data-tutorial="movement">2. Basic Movement</li>
-                            <li data-tutorial="sensors">3. Using Sensors</li>
+                            <li data-tutorial="sensors">3. Sensors</li>
                             <li data-tutorial="control">4. Control Logic</li>
-                            <li data-tutorial="advanced">5. Advanced Techniques</li>
+                            <li data-tutorial="advanced">5. Advanced</li>
                         </ul>
                     </div>
                     
                     <div id="docs" class="tab-content">
-                        <h3>Documentation</h3>
-                        <div class="docs-content">
+                        <h3>Language Docs</h3>
+                        <div class="docs-content" id="docContent">
                             <h4>Robot API</h4>
                             <code>robot.move_forward(speed)</code>
-                            <code>robot.turn_left(degrees)</code>
-                            <code>robot.turn_right(degrees)</code>
-                            <code>robot.stop()</code>
-                            <code>robot.get_sensor_data()</code>
                         </div>
                     </div>
                 </div>
@@ -72,7 +70,7 @@
 
             <!-- Center Panel -->
             <div class="center-panel">
-                <!-- Code Editor -->
+                <!-- Code Editor Header -->
                 <div class="editor-section">
                     <div class="section-header">
                         <div class="language-tabs">
@@ -85,20 +83,117 @@
                         </div>
                         <span class="file-name" id="fileName">untitled.py</span>
                     </div>
+                    
+                    <!-- Language-Specific Toolbars -->
+                    <div id="pythonToolbar" class="lang-toolbar active">
+                        <label>Debug Mode:</label>
+                        <input type="checkbox" id="pythonDebug">
+                    </div>
+                    
+                    <div id="arduinoToolbar" class="lang-toolbar" style="display: none;">
+                        <select id="boardSelect">
+                            <option value="arduino:avr:uno">Arduino UNO</option>
+                            <option value="arduino:avr:nano">Arduino Nano</option>
+                            <option value="arduino:avr:mega">Arduino Mega</option>
+                        </select>
+                        <select id="portSelect">
+                            <option value="">Select Port</option>
+                            <option value="COM3">COM3</option>
+                            <option value="/dev/ttyUSB0">/dev/ttyUSB0</option>
+                        </select>
+                        <button id="compileArduino" class="btn-small">✓ Verify</button>
+                        <button id="uploadArduino" class="btn-small">⬆ Upload</button>
+                    </div>
+                    
+                    <div id="rosToolbar" class="lang-toolbar" style="display: none;">
+                        <label>Namespace:</label>
+                        <input type="text" id="rosNamespace" placeholder="/robot" value="/robot">
+                        <button id="startRosMaster" class="btn-small">Start Master</button>
+                        <button id="listTopics" class="btn-small">Topics</button>
+                    </div>
+                    
+                    <div id="micropythonToolbar" class="lang-toolbar" style="display: none;">
+                        <select id="mpyBoard">
+                            <option value="esp32">ESP32</option>
+                            <option value="esp8266">ESP8266</option>
+                            <option value="pyboard">Pyboard</option>
+                        </select>
+                        <button id="connectMPY" class="btn-small">Connect</button>
+                        <button id="uploadFiles" class="btn-small">Upload</button>
+                    </div>
+                    
+                    <div id="matlabToolbar" class="lang-toolbar" style="display: none;">
+                        <button id="clearWorkspace" class="btn-small">Clear</button>
+                        <label>Format:</label>
+                        <select id="matlabFormat">
+                            <option value="short">Short</option>
+                            <option value="long">Long</option>
+                        </select>
+                    </div>
+                    
+                    <div id="blocklyToolbar" class="lang-toolbar" style="display: none;">
+                        <button id="generateCode" class="btn-small">Generate</button>
+                        <button id="xmlExport" class="btn-small">Export</button>
+                    </div>
+                    
+                    <!-- Code Editor -->
                     <div id="editor" class="editor"></div>
+                    <div id="blocklyCanvas" class="blockly-workspace" style="display: none; height: 400px;"></div>
+                </div>
+
+                <!-- Language-Specific Panels -->
+                <!-- Python Debug Panel -->
+                <div id="pythonDebugPanel" class="debug-panel" style="display: none;">
+                    <div class="section-header">
+                        <span>Variables</span>
+                        <button class="btn-small" onclick="togglePanel('pythonDebugPanel')">✕</button>
+                    </div>
+                    <div class="variables-list" id="variablesList"></div>
+                </div>
+
+                <!-- Arduino Serial Monitor -->
+                <div id="arduinoMonitor" class="serial-monitor" style="display: none;">
+                    <div class="section-header">
+                        <span>Serial Monitor</span>
+                        <button class="btn-small" onclick="togglePanel('arduinoMonitor')">✕</button>
+                    </div>
+                    <div class="monitor-output" id="serialOutput"></div>
+                    <div class="monitor-input">
+                        <input type="text" id="serialInput" placeholder="Send...">
+                        <button onclick="sendSerial()">Send</button>
+                    </div>
+                </div>
+
+                <!-- ROS Topics Viewer -->
+                <div id="rosTopicsPanel" class="ros-panel" style="display: none;">
+                    <div class="section-header">
+                        <span>Topics</span>
+                        <button class="btn-small" onclick="togglePanel('rosTopicsPanel')">✕</button>
+                    </div>
+                    <div id="toicsList" class="topics-list"></div>
+                </div>
+
+                <!-- MATLAB Command Window -->
+                <div id="matlabCmdWindow" class="command-window" style="display: none;">
+                    <div class="section-header">
+                        <span>Command Window</span>
+                        <button class="btn-small" onclick="togglePanel('matlabCmdWindow')">✕</button>
+                    </div>
+                    <div class="cmd-output" id="cmdOutput"></div>
+                    <input type="text" id="cmdInput" placeholder=">> " class="cmd-input">
                 </div>
 
                 <!-- Console Output -->
                 <div class="console-section">
                     <div class="section-header">
-                        <span>Console Output</span>
+                        <span>Output</span>
                         <button id="clearConsoleBtn" class="btn-small">Clear</button>
                     </div>
                     <div id="console" class="console"></div>
                 </div>
             </div>
 
-            <!-- Right Panel - Simulator -->
+            <!-- Right Panel - Simulator & Tools -->
             <div class="right-panel">
                 <!-- Robot Simulator -->
                 <div class="simulator-section">
@@ -139,12 +234,34 @@
                         <button class="control-btn" data-action="backward">↓</button>
                     </div>
                 </div>
+
+                <!-- MATLAB Workspace -->
+                <div id="matlabWorkspace" class="workspace-panel" style="display: none;">
+                    <h4>Workspace</h4>
+                    <div class="workspace-list" id="workspaceList"></div>
+                </div>
+
+                <!-- MicroPython File Manager -->
+                <div id="mpyFileManager" class="file-manager" style="display: none;">
+                    <h4>Files</h4>
+                    <div class="file-tree" id="fileTree"></div>
+                </div>
+
+                <!-- Arduino Compilation Output -->
+                <div id="arduinoCompileOutput" class="compile-output" style="display: none;">
+                    <h4>Build Output</h4>
+                    <div class="output-log" id="compileLog"></div>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Monaco Editor -->
+    <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/blockly/blockly_compressed.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/blockly/blocks_compressed.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/blockly/en.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/blockly/javascript_compressed.js"></script>
     <script src="robot-api.js"></script>
     <script src="simulator.js"></script>
     <script src="app.js"></script>

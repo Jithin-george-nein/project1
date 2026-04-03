@@ -416,3 +416,216 @@ body.light-theme {
     background-color: var(--accent-color);
     color: white;
 }
+
+/* Language-Specific Toolbars */
+.lang-toolbar {
+    display: flex;
+    gap: 10px;
+    padding: 8px 15px;
+    background-color: var(--bg-tertiary);
+    border-bottom: 1px solid var(--border-color);
+    align-items: center;
+    font-size: 13px;
+}
+
+.lang-toolbar select,
+.lang-toolbar input[type="text"] {
+    padding: 4px 8px;
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.lang-toolbar label {
+    color: var(--text-secondary);
+    margin-right: 5px;
+}
+
+.lang-toolbar input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+/* Debug Panel */
+.debug-panel,
+.serial-monitor,
+.ros-panel,
+.repl-panel,
+.command-window,
+.compile-output,
+.workspace-panel,
+.file-manager {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--border-color);
+    padding: 10px;
+    overflow-y: auto;
+}
+
+.debug-panel {
+    background-color: var(--bg-primary);
+}
+
+.variables-list {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+}
+
+.variable-item {
+    padding: 5px;
+    margin: 3px 0;
+    background-color: var(--bg-tertiary);
+    border-radius: 3px;
+}
+
+/* Serial Monitor */
+.monitor-output {
+    flex: 1;
+    background-color: var(--bg-primary);
+    padding: 10px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+}
+
+.monitor-input {
+    display: flex;
+    gap: 5px;
+}
+
+.monitor-input input {
+    flex: 1;
+    padding: 6px 8px;
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.monitor-input button {
+    padding: 6px 12px;
+    background-color: var(--accent-color);
+    color: white;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+/* Topics List */
+.topics-list {
+    font-size: 12px;
+}
+
+.topic-item {
+    padding: 8px;
+    margin: 5px 0;
+    background-color: var(--bg-tertiary);
+    border-left: 3px solid var(--accent-color);
+    border-radius: 3px;
+}
+
+/* REPL Panel */
+.repl-output,
+.cmd-output {
+    flex: 1;
+    background-color: var(--bg-primary);
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    margin-bottom: 10px;
+}
+
+.repl-input,
+.cmd-input {
+    padding: 6px 8px;
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+}
+
+/* Workspace List */
+.workspace-list {
+    font-size: 12px;
+}
+
+.workspace-item {
+    padding: 8px;
+    margin: 5px 0;
+    background-color: var(--bg-tertiary);
+    border-radius: 3px;
+}
+
+/* File Tree */
+.file-tree {
+    font-size: 12px;
+}
+
+.file-item {
+    padding: 6px;
+    margin: 3px 0;
+    background-color: var(--bg-tertiary);
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.file-item:hover {
+    background-color: var(--border-color);
+}
+
+/* Output Log */
+.output-log {
+    flex: 1;
+    background-color: var(--bg-primary);
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+}
+
+.log-line {
+    margin: 2px 0;
+    padding: 2px 0;
+}
+
+.log-line.success {
+    color: var(--success-color);
+}
+
+.log-line.error {
+    color: var(--danger-color);
+}
+
+.log-line.warning {
+    color: var(--warning-color);
+}
+
+/* Blockly Workspace */
+.blockly-workspace {
+    background-color: #f9f9f9;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+body.light-theme .blockly-workspace {
+    background-color: #f3f3f3;
+}

@@ -1,0 +1,224 @@
+{
+  "environment": {
+    "name": "Urban Flight - Downtown Scenario",
+    "version": "1.0.0",
+    "description": "Realistic urban environment with wind, buildings, and EM interference",
+    "physics": {
+      "gravity": -9.81,
+      "simulationHz": 60,
+      "contactSolverIterations": 4,
+      "collisionModel": "rigid-body"
+    },
+    "atmosphere": {
+      "airDensity": 1.225,
+      "temperatureC": 25,
+      "pressureHpa": 1013.25,
+      "gustingEnabled": true,
+      "turbulenceModel": "dryden"
+    },
+    "wind": {
+      "enabled": true,
+      "baseVelocity": {
+        "x": 2.5,
+        "y": 0,
+        "z": 0,
+        "unit": "m/s"
+      },
+      "gustPeak": 5.0,
+      "gustDurationSec": 3,
+      "noiseAmplitude": 0.3,
+      "noiseFrequency": 0.5
+    },
+    "surfaceProperties": {
+      "terrain": "urban",
+      "friction": {
+        "concrete": 0.6,
+        "asphalt": 0.7,
+        "grass": 0.8,
+        "water": 0.1
+      },
+      "elevationMap": "flat",
+      "obstacles": [
+        {
+          "type": "building",
+          "position": {"x": 10, "y": 15, "z": 0},
+          "size": {"width": 20, "height": 30, "depth": 20},
+          "material": "concrete",
+          "emRadiation": false
+        },
+        {
+          "type": "building",
+          "position": {"x": -15, "y": 20, "z": 10},
+          "size": {"width": 25, "height": 40, "depth": 15},
+          "material": "glass+concrete",
+          "emRadiation": true
+        }
+      ]
+    },
+    "gps": {
+      "enabled": true,
+      "accuracy": "GPS+GLONASS",
+      "ephemerisAge": 2,
+      "dop": 1.2,
+      "multipath": true,
+      "multipath_error_sigma": 5,
+      "denial": {
+        "enabled": false,
+        "zones": []
+      },
+      "spoofing": false
+    },
+    "magneticField": {
+      "latitude": 13.05,
+      "longitude": 80.25,
+      "declination": 0.5,
+      "inclination": 20.0,
+      "magnitude": 48000,
+      "noiseLevel": 50,
+      "noiseModel": "white_noise",
+      "emInterference": {
+        "powerLines": true,
+        "buildings": {
+          "emRadiation": 10
+        }
+      }
+    },
+    "flightZone": {
+      "type": "circular",
+      "center": {"lat": 13.0469, "lon": 80.2500},
+      "radiusMeters": 500,
+      "minAltitude": 10,
+      "maxAltitude": 120,
+      "restrictedZones": [
+        {
+          "type": "airport_proxmity",
+          "center": {"lat": 13.1939, "lon": 80.2700},
+          "radiusMeters": 5000
+        }
+      ]
+    },
+    "externalSensors": [
+      {
+        "name": "lidar_front",
+        "type": "lidar",
+        "rangeMin": 0.1,
+        "rangeMax": 15.0,
+        "fov": 120,
+        "updateRate": 20,
+        "pointsPerScan": 1000,
+        "noiseModel": "gaussian",
+        "noiseSigma": 0.05,
+        "simulationOffset": {"x": 0.1, "y": 0, "z": 0}
+      },
+      {
+        "name": "ir_downward",
+        "type": "ir_ranger",
+        "rangeMin": 0.2,
+        "rangeMax": 8.0,
+        "fov": 30,
+        "updateRate": 50,
+        "noiseSigma": 0.05
+      },
+      {
+        "name": "camera_gimbal",
+        "type": "camera",
+        "resolution": [1280, 720],
+        "fov": 90,
+        "frameRate": 30,
+        "gimbalStabilization": true
+      }
+    ],
+    "failSafes": {
+      "enabled": true,
+      "scenarios": [
+        {
+          "name": "ESC_Failure",
+          "probability": 0.01,
+          "motorIndex": 0,
+          "description": "ESC loses commutation, motor becomes unresponsive"
+        },
+        {
+          "name": "GPS_Denial",
+          "probability": 0.05,
+          "duration_sec": 5,
+          "description": "GPS signal lost in urban canyon"
+        },
+        {
+          "name": "IMU_Gyro_Bias_Drift",
+          "probability": 0.02,
+          "driftRate": 0.1,
+          "unit": "deg/sec",
+          "description": "Gyro bias increases gradually"
+        },
+        {
+          "name": "Gimbal_Lock",
+          "probability": 0.01,
+          "pitchThreshold": 89,
+          "description": "Euler angle singularity at high pitch"
+        },
+        {
+          "name": "Battery_Voltage_Sag",
+          "probability": 0.03,
+          "sagAmount": 2.0,
+          "duration_sec": 2,
+          "description": "Temporary voltage drop under load"
+        }
+      ]
+    },
+    "recording": {
+      "enabled": true,
+      "format": "h264",
+      "resolution": [1920, 1080],
+      "fps": 60,
+      "bitrate": "25M",
+      "telemetryCSV": true,
+      "sensorRawData": true
+    },
+    "logging": {
+      "level": "DEBUG",
+      "destinations": ["browser_console", "csv_file", "server_upload"],
+      "categories": [
+        "physics_updates",
+        "sensor_readings",
+        "control_inputs",
+        "fail_safe_events"
+      ]
+    },
+    "realTimeConstraints": {
+      "maxPhysicsLatency_ms": 16,
+      "maxRenderingLatency_ms": 16,
+      "maxSensorFusionLatency_ms": 12,
+      "maxTelemetryDelay_ms": 50
+    }
+  },
+  "drone": {
+    "type": "quadcopter",
+    "model": "DJI_Matrice_300",
+    "mass_kg": 2.7,
+    "motorCount": 4,
+    "propellerDia_inches": 15,
+    "maxThrust_N": 60,
+    "maxAltitude_m": 7000,
+    "maxSpeed_kmh": 80,
+    "battery": {
+      "type": "4S LiPo",
+      "capacity_mah": 5920,
+      "nominalVoltage": 14.8,
+      "internalResistance_ohms": 0.08
+    },
+    "imu": {
+      "type": "MPU9250 + BMI160",
+      "accelRange_g": 16,
+      "accelNoiseFloor": 0.005,
+      "gyroRange_dps": 2000,
+      "gyroNoiseFloor": 0.02,
+      "biasStability": "50 deg/hr"
+    }
+  },
+  "export": {
+    "format": "JSON",
+    "lastModified": "2026-03-30T12:00:00Z",
+    "author": "QA_Team",
+    "compatibility": ">=1.0.0"
+  }
+}

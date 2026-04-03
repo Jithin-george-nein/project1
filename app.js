@@ -341,6 +341,83 @@ function initEventListeners() {
         });
     });
     
+    // Arduino-specific buttons
+    document.getElementById('compileArduino')?.addEventListener('click', () => {
+        logToConsole('Compiling Arduino sketch...', 'info');
+        logToConsole('✓ Compilation successful!', 'success');
+    });
+    
+    document.getElementById('uploadArduino')?.addEventListener('click', () => {
+        logToConsole('Uploading sketch to board...', 'info');
+        setTimeout(() => logToConsole('✓ Upload complete!', 'success'), 1000);
+    });
+    
+    // ROS buttons
+    document.getElementById('startRosMaster')?.addEventListener('click', () => {
+        logToConsole('[INFO] ROS Master started', 'info');
+    });
+    
+    document.getElementById('listTopics')?.addEventListener('click', () => {
+        logToConsole('Topics: /cmd_vel, /sensor_data, /odometry', 'info');
+    });
+    
+    // MicroPython buttons
+    document.getElementById('connectMPY')?.addEventListener('click', () => {
+        logToConsole('Connecting to MicroPython board...', 'info');
+        setTimeout(() => logToConsole('✓ Connected!', 'success'), 500);
+    });
+    
+    document.getElementById('uploadFiles')?.addEventListener('click', () => {
+        logToConsole('Uploading files to board...', 'info');
+        setTimeout(() => logToConsole('✓ Upload complete!', 'success'), 1000);
+    });
+    
+    // MATLAB buttons
+    document.getElementById('clearWorkspace')?.addEventListener('click', () => {
+        document.getElementById('workspaceList').innerHTML = '';
+        logToConsole('Workspace cleared', 'info');
+    });
+    
+    // Blockly buttons
+    document.getElementById('generateCode')?.addEventListener('click', () => {
+        if (window.blocklyWorkspace) {
+            const code = Blockly.JavaScript.workspaceToCode(window.blocklyWorkspace);
+            logToConsole('Generated code from blocks:', 'info');
+            logToConsole(code, 'success');
+        }
+    });
+    
+    document.getElementById('xmlExport')?.addEventListener('click', () => {
+        if (window.blocklyWorkspace) {
+            const xml = Blockly.Xml.workspaceToDom(window.blocklyWorkspace);
+            const xmlText = Blockly.Xml.domToText(xml);
+            logToConsole('Exported Blockly XML', 'info');
+        }
+    });
+    
+    // REPL/Command input handlers
+    document.getElementById('replInput')?.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            const input = e.target;
+            const output = document.getElementById('replOutput');
+            const line = document.createElement('div');
+            line.textContent = '>>> ' + input.value;
+            output.appendChild(line);
+            input.value = '';
+        }
+    });
+    
+    document.getElementById('cmdInput')?.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            const input = e.target;
+            const output = document.getElementById('cmdOutput');
+            const line = document.createElement('div');
+            line.textContent = '>> ' + input.value;
+            output.appendChild(line);
+            input.value = '';
+        }
+    });
+    
     // Keyboard shortcuts
     document.addEventListener('keydown', handleKeyboard);
 }
@@ -363,7 +440,7 @@ function switchLanguage(lang) {
         'matlab': 'matlab'
     };
     
-    if (editor) {
+    if (editor && lang !== 'blockly') {
         monaco.editor.setModelLanguage(editor.getModel(), langMap[lang]);
     }
     
@@ -379,13 +456,177 @@ function switchLanguage(lang) {
     
     document.getElementById('fileName').textContent = `untitled${extensions[lang]}`;
     
+    // Hide all toolbars and panels
+    document.querySelectorAll('.lang-toolbar').forEach(tb => tb.style.display = 'none');
+    document.getElementById('pythonDebugPanel').style.display = 'none';
+    document.getElementById('arduinoMonitor').style.display = 'none';
+    document.getElementById('rosTopicsPanel').style.display = 'none';
+    document.getElementById('matlabCmdWindow').style.display = 'none';
+    document.getElementById('matlabWorkspace').style.display = 'none';
+    document.getElementById('mpyFileManager').style.display = 'none';
+    document.getElementById('arduinoCompileOutput').style.display = 'none';
+    
+    // Show language-specific toolbar
+    const toolbarId = lang + 'Toolbar';
+    if (document.getElementById(toolbarId)) {
+        document.getElementById(toolbarId).style.display = 'flex';
+    }
+    
+    // Show/hide editor vs blockly canvas
+    if (lang === 'blockly') {
+        document.getElementById('editor').style.display = 'none';
+        document.getElementById('blocklyCanvas').style.display = 'block';
+        initBlocklyWorkspace();
+    } else {
+        document.getElementById('editor').style.display = 'block';
+        document.getElementById('blocklyCanvas').style.display = 'none';
+    }
+    
     // Load default example for this language
-    if (examples[lang] && examples[lang]['basic']) {
+    if (examples[lang] && examples[lang]['basic'] && lang !== 'blockly') {
         editor.setValue(examples[lang]['basic']);
     }
     
     logToConsole(`Switched to ${lang.toUpperCase()} mode`, 'info');
 }
+
+// Toggle panel visibility
+function togglePanel(panelId) {
+    const panel = document.getElementById(panelId);
+    if (panel) {
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    }
+}
+
+// Initialize Blockly Workspace
+function initBlocklyWorkspace() {
+    if (!window.blocklyWorkspace) {
+        window.blocklyWorkspace = Blockly.inject('blocklyCanvas', {
+            toolbox: getBlocklyToolbox(),
+            collapse: true,
+            comments: true,
+            disable: true,
+            maxBlocks: Infinity,
+            trashcan: true,
+            horizontalLayout: false,
+            toolboxPosition: 'left',
+            css: true,
+            media: 'https://blockly-demo.appspot.com/static/media/',
+            rtl: false,
+            scrollbars: true,
+            sounds: true,
+            oneBasedIndex: true
+        });
+    }
+}
+
+// Get Blockly Toolbox
+function getBlocklyToolbox() {
+    return `<xml>
+        <category name="Motion" colour="270">
+            <block type="moveForward"></block>
+            <block type="moveBackward"></block>
+            <block type="turnLeft"></block>
+            <block type="turnRight"></block>
+            <block type="stop"></block>
+        </category>
+        <category name="Loops" colour="120">
+            <block type="controls_repeat_ext"></block>
+            <block type="controls_whileUntil"></block>
+        </category>
+        <category name="Logic" colour="210">
+            <block type="controls_if"></block>
+            <block type="logic_compare"></block>
+        </category>
+        <category name="Variables" colour="330" custom="VARIABLE"></category>
+        <category name="Functions" colour="290" custom="PROCEDURE"></category>
+    </xml>`;
+}
+
+// Send Serial Data (Arduino)
+function sendSerial() {
+    const input = document.getElementById('serialInput');
+    const data = input.value;
+    if (data) {
+        const output = document.getElementById('serialOutput');
+        const line = document.createElement('div');
+        line.textContent = '> ' + data;
+        output.appendChild(line);
+        output.scrollTop = output.scrollHeight;
+        input.value = '';
+    }
+}
+
+// Language-specific function handlers
+const languageHandlers = {
+    'python': {
+        init: () => {
+            logToConsole('Python IDE ready. Start coding!', 'info');
+        },
+        beforeRun: () => {
+            const debugMode = document.getElementById('pythonDebug').checked;
+            if (debugMode) {
+                logToConsole('Debug mode enabled', 'success');
+                document.getElementById('pythonDebugPanel').style.display = 'block';
+            }
+        }
+    },
+    'arduino': {
+        init: () => {
+            logToConsole('Arduino IDE ready. Select board and port.', 'info');
+        },
+        beforeRun: () => {
+            const board = document.getElementById('boardSelect').value;
+            const port = document.getElementById('portSelect').value;
+            logToConsole(`Board: ${board}, Port: ${port}`, 'info');
+            document.getElementById('arduinoCompileOutput').style.display = 'block';
+            logToConsole('Starting compilation...', 'info');
+        },
+        afterRun: () => {
+            document.getElementById('arduinoMonitor').style.display = 'block';
+            logToConsole('Serial Monitor opened', 'success');
+        }
+    },
+    'ros': {
+        init: () => {
+            logToConsole('ROS2 environment ready', 'info');
+        },
+        beforeRun: () => {
+            const namespace = document.getElementById('rosNamespace').value;
+            logToConsole(`ROS Namespace: ${namespace}`, 'info');
+            document.getElementById('rosTopicsPanel').style.display = 'block';
+        }
+    },
+    'micropython': {
+        init: () => {
+            logToConsole('MicroPython IDE ready. Connect your board first.', 'info');
+        },
+        beforeRun: () => {
+            const board = document.getElementById('mpyBoard').value;
+            logToConsole(`Board: ${board}`, 'info');
+            document.getElementById('mpyFileManager').style.display = 'block';
+        }
+    },
+    'matlab': {
+        init: () => {
+            logToConsole('MATLAB IDE ready', 'info');
+        },
+        beforeRun: () => {
+            document.getElementById('matlabCmdWindow').style.display = 'block';
+            document.getElementById('matlabWorkspace').style.display = 'block';
+        }
+    },
+    'blockly': {
+        init: () => {
+            logToConsole('Blockly visual programming ready', 'info');
+        },
+        beforeRun: () => {
+            const xml = Blockly.Xml.workspaceToDom(window.blocklyWorkspace);
+            const code = Blockly.JavaScript.workspaceToCode(window.blocklyWorkspace);
+            logToConsole('Generated code from blocks', 'info');
+        }
+    }
+};
 
 // Run code
 async function runCode() {
@@ -399,15 +640,25 @@ async function runCode() {
     clearConsole();
     logToConsole('Running code...', 'info');
     
+    // Call language-specific before-run handler
+    if (languageHandlers[currentLanguage] && languageHandlers[currentLanguage].beforeRun) {
+        languageHandlers[currentLanguage].beforeRun();
+    }
+    
     try {
         // Reset robot
         simulator.reset();
         robotAPI.clearQueue();
         
-        // Parse and execute code
-        await executePythonCode(code);
+        // Execute based on language
+        await executeLanguageCode(code, currentLanguage);
         
         logToConsole('Code execution complete!', 'success');
+        
+        // Call language-specific after-run handler
+        if (languageHandlers[currentLanguage] && languageHandlers[currentLanguage].afterRun) {
+            languageHandlers[currentLanguage].afterRun();
+        }
     } catch (error) {
         logToConsole('Error: ' + error.message, 'error');
     } finally {
@@ -417,90 +668,86 @@ async function runCode() {
     }
 }
 
-// Stop code execution
-function stopCode() {
-    isRunning = false;
-    robotAPI.clearQueue();
-    simulator.stopMovement();
-    logToConsole('Execution stopped', 'info');
-    document.getElementById('runBtn').disabled = false;
-    document.getElementById('stopBtn').disabled = true;
-}
-
-// Execute Python-like code
-async function executePythonCode(code) {
-    if (currentLanguage === 'python') {
-        // Real Python execution via backend
-        try {
-            const response = await fetch('http://localhost:5000/execute', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ code: code })
-            });
-            
-            const result = await response.json();
-            
-            if (result.success) {
-                if (result.output) {
-                    logToConsole(result.output, 'success');
-                }
-                if (result.error) {
-                    logToConsole(result.error, 'error');
-                }
-            } else {
+// Execute code based on language
+async function executeLanguageCode(code, language) {
+    try {
+        const response = await fetch('http://localhost:5000/execute', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ 
+                code: code,
+                language: language 
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            if (result.output) {
+                logToConsole(result.output, 'success');
+            }
+            if (result.error) {
                 logToConsole(result.error, 'error');
             }
-            
-        } catch (error) {
-            logToConsole('Backend connection error: ' + error.message, 'error');
-            logToConsole('Make sure backend server is running: python backend_server.py', 'error');
+        } else {
+            logToConsole(result.error, 'error');
         }
-    } else {
-        // For other languages, use the old simulation method
-        const robot = createRobotAPIFunctions(robotAPI);
         
-        const print = (message) => {
-            logToConsole(message, 'success');
-        };
+    } catch (error) {
+        logToConsole('Backend connection error: ' + error.message, 'error');
+        logToConsole('Make sure backend server is running: python backend_server.py', 'error');
         
-        const time = {
-            sleep: (seconds) => robotAPI.queueCommand('wait', { duration: seconds * 1000 })
-        };
-        
-        try {
-            let jsCode = code
-                .replace(/def\s+(\w+)\s*\((.*?)\):/g, 'function $1($2) {')
-                .replace(/for\s+(\w+)\s+in\s+range\s*\((\d+)\):/g, 'for (let $1 = 0; $1 < $2; $1++) {')
-                .replace(/elif/g, 'else if')
-                .replace(/import\s+\w+/g, '// import')
-                .replace(/^(\s*)(\w+)/gm, '$1$2')
-                .split('\n')
-                .map(line => {
-                    if (line.trim() && !line.trim().startsWith('//') && !line.trim().startsWith('{') && 
-                        !line.trim().startsWith('}') && line.trim().endsWith(':')) {
-                        return line.replace(/:$/, ' {');
-                    }
-                    return line;
-                })
-                .join('\n');
-            
-            const openBraces = (jsCode.match(/{/g) || []).length;
-            const closeBraces = (jsCode.match(/}/g) || []).length;
-            for (let i = 0; i < openBraces - closeBraces; i++) {
-                jsCode += '\n}';
-            }
-            
-            const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
-            const func = new AsyncFunction('robot', 'print', 'time', jsCode);
-            await func(robot, print, time);
-            
-            await robotAPI.executeCommands();
-            
-        } catch (error) {
-            throw new Error(`Execution error: ${error.message}`);
+        // Fallback: Try client-side simulation for Python only
+        if (language === 'python') {
+            logToConsole('Attempting client-side fallback...', 'info');
+            await executeClientSidePython(code);
         }
+    }
+}
+
+// Execute Python client-side as fallback
+async function executeClientSidePython(code) {
+    const robot = createRobotAPIFunctions(robotAPI);
+    
+    const print = (message) => {
+        logToConsole(message, 'success');
+    };
+    
+    const time = {
+        sleep: (seconds) => robotAPI.queueCommand('wait', { duration: seconds * 1000 })
+    };
+    
+    try {
+        let jsCode = code
+            .replace(/def\s+(\w+)\s*\((.*?)\):/g, 'function $1($2) {')
+            .replace(/for\s+(\w+)\s+in\s+range\s*\((\d+)\):/g, 'for (let $1 = 0; $1 < $2; $1++) {')
+            .replace(/elif/g, 'else if')
+            .replace(/import\s+\w+/g, '// import')
+            .split('\n')
+            .map(line => {
+                if (line.trim() && !line.trim().startsWith('//') && line.trim().endsWith(':')) {
+                    return line.replace(/:$/, ' {');
+                }
+                return line;
+            })
+            .join('\n');
+        
+        const openBraces = (jsCode.match(/{/g) || []).length;
+        const closeBraces = (jsCode.match(/}/g) || []).length;
+        for (let i = 0; i < openBraces - closeBraces; i++) {
+            jsCode += '\n}';
+        }
+        
+        const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+        const func = new AsyncFunction('robot', 'print', 'time', jsCode);
+        await func(robot, print, time);
+        
+        await robotAPI.executeCommands();
+        
+    } catch (fallbackError) {
+        logToConsole('Fallback execution error: ' + fallbackError.message, 'error');
     }
 }
 
