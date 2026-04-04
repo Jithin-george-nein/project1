@@ -1,269 +1,905 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Professional Robotics IDE</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/index.tsx"></script>
-  </body>
-</html>
-        <!-- Header -->
-        <header class="header">
-            <div class="logo">
-                <h1>🤖 Robotics IDE</h1>
-            </div>
-            <div class="controls">
-                <button id="runBtn" class="btn btn-success">▶ Run</button>
-                <button id="stopBtn" class="btn btn-danger" disabled>⏹ Stop</button>
-                <button id="debugBtn" class="btn btn-info">🐛 Debug</button>
-                <button id="saveBtn" class="btn btn-secondary">💾 Save</button>
-                <button id="loadBtn" class="btn btn-secondary">📁 Load</button>
-                <button id="themeBtn" class="btn btn-secondary">🌙</button>
-            </div>
-        </header>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoboIDE — Arduino</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--bg4:#30363d;
+  --border:#30363d;--border2:#484f58;
+  --text:#e6edf3;--text2:#8b949e;--text3:#6e7681;
+  --blue:#388bfd;--blue2:#1f6feb;--green:#3fb950;--red:#f85149;
+  --yellow:#d29922;--purple:#a371f7;--orange:#f0883e;--teal:#39d353;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;gap:8px;padding:0 14px;height:46px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+.logo{display:flex;align-items:center;gap:7px;font-weight:700;font-size:15px;color:var(--blue);margin-right:8px}
+.tb-sep{width:1px;height:22px;background:var(--border);margin:0 4px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:5px 13px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);cursor:pointer;font-size:12px;font-weight:500;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg4);border-color:var(--text2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:#1a4a8a;border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue2)}
+.btn.success{background:#1a3d1e;border-color:var(--green);color:var(--green)}
+.btn.success:hover{background:#1f4a24}
+.btn.danger{background:#3d1a1a;border-color:var(--red);color:var(--red)}
+.btn.danger:hover{background:#5c2020}
+.step-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid var(--border);background:var(--bg3);color:var(--text3)}
+.step-pill.active{border-color:var(--blue);color:var(--blue);background:#0d2040}
+.step-pill.done{border-color:var(--green);color:var(--green);background:#0d2a12}
+.step-pill.error{border-color:var(--red);color:var(--red);background:#2a0d0d}
+.step-num{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;background:var(--bg4);color:var(--text2)}
+.step-pill.active .step-num{background:var(--blue);color:#fff}
+.step-pill.done .step-num{background:var(--green);color:#000}
+.step-pill.error .step-num{background:var(--red);color:#fff}
+.main{display:flex;flex:1;overflow:hidden}
+.sidebar{width:44px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:2px;flex-shrink:0}
+.sb-btn{width:34px;height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);border:none;background:transparent;font-size:15px;transition:all .15s;position:relative}
+.sb-btn:hover,.sb-btn.active{background:var(--bg3);color:var(--text)}
+.sb-btn.active{color:var(--blue)}
+.panels{display:flex;flex:1;overflow:hidden}
+.panel{display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+.ph{display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.ph .phx{margin-left:auto;display:flex;align-items:center;gap:6px}
+.pb{flex:1;overflow:hidden;position:relative}
+.editor-panel{flex:0 0 420px}
+.file-tabs{display:flex;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto}
+.file-tab{display:flex;align-items:center;gap:6px;padding:6px 14px;font-size:12px;color:var(--text3);cursor:pointer;border-right:1px solid var(--border);border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0}
+.file-tab:hover{color:var(--text2);background:var(--bg2)}
+.file-tab.active{color:var(--text);background:var(--bg);border-bottom-color:var(--blue)}
+.file-tab .tab-close{opacity:0;font-size:14px}
+.file-tab:hover .tab-close{opacity:.6}
+.new-tab{padding:6px 10px;color:var(--text3);cursor:pointer;font-size:16px;flex-shrink:0}
+.line-nums{position:absolute;left:0;top:0;width:40px;padding:12px 0;background:var(--bg);color:var(--text3);font-family:monospace;font-size:13px;line-height:1.65;text-align:right;padding-right:8px;pointer-events:none;user-select:none;z-index:1;border-right:1px solid var(--border)}
+.line-num{display:block}
+.code-editor{position:absolute;inset:0;left:41px;width:calc(100% - 41px);background:var(--bg);color:var(--text);font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:13px;line-height:1.65;padding:12px 16px;border:none;resize:none;outline:none;tab-size:2;overflow:auto}
+.editor-footer{display:flex;align-items:center;gap:10px;padding:3px 12px;background:var(--bg2);border-top:1px solid var(--border);font-size:11px;color:var(--text3);flex-shrink:0}
+.ef-tag{padding:1px 6px;border-radius:3px;background:var(--bg3);color:var(--text2)}
+.config-panel{flex:0 0 200px}
+.cfg-section{padding:10px 12px;border-bottom:1px solid var(--border)}
+.cfg-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px}
+select,input[type=text]{background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:5px 8px;font-size:12px;outline:none;width:100%}
+select:hover,input[type=text]:hover{border-color:var(--border2)}
+select:focus,input[type=text]:focus{border-color:var(--blue)}
+.conn-status{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg3);font-size:11px;font-weight:600;color:var(--text2)}
+.conn-dot{width:8px;height:8px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.conn-dot.connected{background:var(--green);box-shadow:0 0 5px var(--green)}
+.conn-dot.connecting{background:var(--yellow);animation:blink .6s ease-in-out infinite}
+.conn-dot.error{background:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.port-list{display:flex;flex-direction:column;gap:4px}
+.port-item{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);cursor:pointer;font-size:11px;transition:all .15s}
+.port-item:hover{border-color:var(--border2);background:var(--bg4)}
+.port-item.selected{border-color:var(--blue);background:#0d2040}
+.port-dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.port-name{font-family:monospace;color:var(--text);font-weight:600}
+.port-desc{color:var(--text3);font-size:10px}
+.build-panel{flex:0 0 220px}
+.build-section{padding:10px 12px;border-bottom:1px solid var(--border);position:relative}
+.progress-wrap{margin:8px 0;background:var(--bg4);border-radius:4px;height:6px;overflow:hidden}
+.progress-fill{height:100%;border-radius:4px;transition:width .4s ease,background .3s}
+.build-log{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;font-family:monospace;font-size:11px;line-height:1.7;overflow-y:auto;max-height:150px;color:var(--text2)}
+.bl-ok{color:var(--green)}.bl-err{color:var(--red)}.bl-warn{color:var(--yellow)}.bl-info{color:var(--blue)}.bl-dim{color:var(--text3)}
+.size-row{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);padding:3px 0}
+.size-val{color:var(--text);font-family:monospace}
+.monitor-panel{flex:1;min-width:0}
+.monitor-output{flex:1;background:var(--bg);font-family:monospace;font-size:12px;line-height:1.75;padding:10px 14px;overflow-y:auto;color:var(--teal)}
+.mon-line{display:flex;gap:10px;align-items:baseline}
+.mon-ts{color:var(--text3);font-size:10px;flex-shrink:0}
+.mon-rx{color:var(--teal)}.mon-tx{color:var(--blue)}.mon-sys{color:var(--yellow);font-style:italic}.mon-err{color:var(--red)}
+.monitor-input-row{display:flex;gap:0;border-top:1px solid var(--border);flex-shrink:0}
+.mon-input{flex:1;background:var(--bg2);border:none;border-right:1px solid var(--border);color:var(--text);font-family:monospace;font-size:12px;padding:8px 12px;outline:none}
+.mon-input::placeholder{color:var(--text3)}
+.mon-send{padding:8px 16px;background:var(--bg3);border:none;color:var(--blue);cursor:pointer;font-size:12px;font-weight:600;border-right:1px solid var(--border);transition:background .15s}
+.mon-send:hover{background:var(--bg4)}
+.mon-nl{padding:8px;background:var(--bg3);border:none;color:var(--text2);cursor:pointer;font-size:11px;display:flex;align-items:center;gap:4px}
+.monitor-toolbar{display:flex;align-items:center;gap:8px;padding:4px 12px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+.mt-label{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.autoscroll-btn{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);cursor:pointer;font-size:11px;transition:all .15s}
+.autoscroll-btn.on{border-color:var(--green);color:var(--green);background:#0d2a12}
+.plotter-wrap{height:80px;border-top:1px solid var(--border);flex-shrink:0;padding:6px 12px;background:var(--bg);position:relative}
+.plotter-label{font-size:10px;color:var(--text3);position:absolute;top:6px;left:12px;text-transform:uppercase;letter-spacing:.4px}
+canvas#plotter{width:100%;height:60px;display:block;margin-top:14px}
+.upload-overlay{position:absolute;inset:0;background:rgba(13,17,23,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50}
+.upload-overlay.show{display:flex}
+.upload-spinner{width:40px;height:40px;border-radius:50%;border:3px solid var(--border2);border-top-color:var(--blue);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.upload-pct{font-size:26px;font-weight:700;font-family:monospace;color:var(--blue)}
+.upload-msg{font-size:12px;color:var(--text2)}
+.upload-bar-wrap{width:180px;height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.upload-bar-fill{height:100%;background:var(--blue);border-radius:3px;transition:width .2s}
+.statusbar{height:24px;background:#1c2128;border-top:1px solid var(--border);display:flex;align-items:center;padding:0 12px;gap:12px;font-size:11px;color:var(--text3);flex-shrink:0}
+.sb-item{display:flex;align-items:center;gap:4px}
+.sb-item.ok{color:var(--green)}.sb-item.err{color:var(--red)}.sb-item.warn{color:var(--yellow)}.sb-item.info{color:var(--blue)}
 
-        <!-- Main Content -->
-        <div class="main-content">
-            <!-- Sidebar -->
-            <aside class="sidebar">
-                <div class="sidebar-tabs">
-                    <button class="tab-btn active" data-tab="examples">Examples</button>
-                    <button class="tab-btn" data-tab="tutorials">Tutorials</button>
-                    <button class="tab-btn" data-tab="docs">Docs</button>
-                </div>
-                
-                <div class="sidebar-content">
-                    <div id="examples" class="tab-content active">
-                        <h3>Example Projects</h3>
-                        <ul class="example-list">
-                            <li data-example="basic">🟢 Basic Movement</li>
-                            <li data-example="line-follower">🚗 Line Follower</li>
-                            <li data-example="obstacle-avoidance">🚧 Obstacle Avoidance</li>
-                            <li data-example="maze-solver">🧩 Maze Solver</li>
-                            <li data-example="sensors">📡 Sensor Demo</li>
-                        </ul>
-                    </div>
-                    
-                    <div id="tutorials" class="tab-content">
-                        <h3>Tutorials</h3>
-                        <ul class="tutorial-list">
-                            <li data-tutorial="intro">1. Introduction</li>
-                            <li data-tutorial="movement">2. Basic Movement</li>
-                            <li data-tutorial="sensors">3. Sensors</li>
-                            <li data-tutorial="control">4. Control Logic</li>
-                            <li data-tutorial="advanced">5. Advanced</li>
-                        </ul>
-                    </div>
-                    
-                    <div id="docs" class="tab-content">
-                        <h3>Language Docs</h3>
-                        <div class="docs-content" id="docContent">
-                            <h4>Robot API</h4>
-                            <code>robot.move_forward(speed)</code>
-                        </div>
-                    </div>
-                </div>
-            </aside>
+/* WS status badge */
+.ws-badge{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;border:1px solid var(--border);color:var(--text3);background:var(--bg3)}
+.ws-badge.ok{border-color:var(--green);color:var(--green);background:#0d2a12}
+.ws-badge.err{border-color:var(--red);color:var(--red);background:#2a0d0d}
+</style>
+</head>
+<body>
 
-            <!-- Center Panel -->
-            <div class="center-panel">
-                <!-- Code Editor Header -->
-                <div class="editor-section">
-                    <div class="section-header">
-                        <div class="language-tabs">
-                            <button class="lang-tab active" data-lang="python">Python</button>
-                            <button class="lang-tab" data-lang="arduino">Arduino/C++</button>
-                            <button class="lang-tab" data-lang="ros">ROS/ROS2</button>
-                            <button class="lang-tab" data-lang="micropython">MicroPython</button>
-                            <button class="lang-tab" data-lang="blockly">Blockly</button>
-                            <button class="lang-tab" data-lang="matlab">MATLAB</button>
-                        </div>
-                        <span class="file-name" id="fileName">untitled.py</span>
-                    </div>
-                    
-                    <!-- Language-Specific Toolbars -->
-                    <div id="pythonToolbar" class="lang-toolbar active">
-                        <label>Debug Mode:</label>
-                        <input type="checkbox" id="pythonDebug">
-                    </div>
-                    
-                    <div id="arduinoToolbar" class="lang-toolbar" style="display: none;">
-                        <select id="boardSelect">
-                            <option value="arduino:avr:uno">Arduino UNO</option>
-                            <option value="arduino:avr:nano">Arduino Nano</option>
-                            <option value="arduino:avr:mega">Arduino Mega</option>
-                        </select>
-                        <select id="portSelect">
-                            <option value="">Select Port</option>
-                            <option value="COM3">COM3</option>
-                            <option value="/dev/ttyUSB0">/dev/ttyUSB0</option>
-                        </select>
-                        <button id="compileArduino" class="btn-small">✓ Verify</button>
-                        <button id="uploadArduino" class="btn-small">⬆ Upload</button>
-                    </div>
-                    
-                    <div id="rosToolbar" class="lang-toolbar" style="display: none;">
-                        <label>Namespace:</label>
-                        <input type="text" id="rosNamespace" placeholder="/robot" value="/robot">
-                        <button id="startRosMaster" class="btn-small">Start Master</button>
-                        <button id="listTopics" class="btn-small">Topics</button>
-                    </div>
-                    
-                    <div id="micropythonToolbar" class="lang-toolbar" style="display: none;">
-                        <select id="mpyBoard">
-                            <option value="esp32">ESP32</option>
-                            <option value="esp8266">ESP8266</option>
-                            <option value="pyboard">Pyboard</option>
-                        </select>
-                        <button id="connectMPY" class="btn-small">Connect</button>
-                        <button id="uploadFiles" class="btn-small">Upload</button>
-                    </div>
-                    
-                    <div id="matlabToolbar" class="lang-toolbar" style="display: none;">
-                        <button id="clearWorkspace" class="btn-small">Clear</button>
-                        <label>Format:</label>
-                        <select id="matlabFormat">
-                            <option value="short">Short</option>
-                            <option value="long">Long</option>
-                        </select>
-                    </div>
-                    
-                    <div id="blocklyToolbar" class="lang-toolbar" style="display: none;">
-                        <button id="generateCode" class="btn-small">Generate</button>
-                        <button id="xmlExport" class="btn-small">Export</button>
-                    </div>
-                    
-                    <!-- Code Editor -->
-                    <div id="editor" class="editor"></div>
-                    <div id="blocklyCanvas" class="blockly-workspace" style="display: none; height: 400px;"></div>
-                </div>
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="10" r="9" stroke="#388bfd" stroke-width="1.5"/>
+      <path d="M6 10h8M10 6v8" stroke="#388bfd" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="10" cy="10" r="2.5" fill="#388bfd"/>
+    </svg>
+    RoboIDE
+  </div>
+  <div class="tb-sep"></div>
+  <div class="step-pill done"  id="pill1"><div class="step-num">1</div>Write</div>
+  <div class="step-pill"       id="pill2"><div class="step-num">2</div>Connect</div>
+  <div class="step-pill"       id="pill3"><div class="step-num">3</div>Board &amp; Port</div>
+  <div class="step-pill"       id="pill4"><div class="step-num">4</div>Compile</div>
+  <div class="step-pill"       id="pill5"><div class="step-num">5</div>Upload</div>
+  <div class="step-pill"       id="pill6"><div class="step-num">6</div>Monitor</div>
+  <div class="tb-sep"></div>
+  <button class="btn" id="btn-verify" onclick="doVerify()">✓ Verify</button>
+  <button class="btn primary" id="btn-upload" onclick="doUpload()">→ Upload</button>
+  <button class="btn danger"  id="btn-stop"   onclick="doStop()" style="display:none">⏹ Stop</button>
+  <div style="flex:1"></div>
+  <!-- WebSocket backend status -->
+  <span class="ws-badge" id="ws-badge">⬤ Backend</span>
+  <button class="btn" onclick="newFile()">＋ New</button>
+  <button class="btn" id="btn-save" onclick="saveFile()">💾 Save</button>
+</div>
 
-                <!-- Language-Specific Panels -->
-                <!-- Python Debug Panel -->
-                <div id="pythonDebugPanel" class="debug-panel" style="display: none;">
-                    <div class="section-header">
-                        <span>Variables</span>
-                        <button class="btn-small" onclick="togglePanel('pythonDebugPanel')">✕</button>
-                    </div>
-                    <div class="variables-list" id="variablesList"></div>
-                </div>
+<div class="main">
+  <div class="sidebar">
+    <button class="sb-btn active">📝</button>
+    <button class="sb-btn">📁</button>
+    <button class="sb-btn">🔍</button>
+    <button class="sb-btn">📦</button>
+    <button class="sb-btn">📊</button>
+    <div style="flex:1"></div>
+    <button class="sb-btn">⚙️</button>
+  </div>
 
-                <!-- Arduino Serial Monitor -->
-                <div id="arduinoMonitor" class="serial-monitor" style="display: none;">
-                    <div class="section-header">
-                        <span>Serial Monitor</span>
-                        <button class="btn-small" onclick="togglePanel('arduinoMonitor')">✕</button>
-                    </div>
-                    <div class="monitor-output" id="serialOutput"></div>
-                    <div class="monitor-input">
-                        <input type="text" id="serialInput" placeholder="Send...">
-                        <button onclick="sendSerial()">Send</button>
-                    </div>
-                </div>
+  <div class="panels">
 
-                <!-- ROS Topics Viewer -->
-                <div id="rosTopicsPanel" class="ros-panel" style="display: none;">
-                    <div class="section-header">
-                        <span>Topics</span>
-                        <button class="btn-small" onclick="togglePanel('rosTopicsPanel')">✕</button>
-                    </div>
-                    <div id="toicsList" class="topics-list"></div>
-                </div>
+    <!-- PANEL 1: CODE EDITOR -->
+    <div class="panel editor-panel">
+      <div class="ph">
+        <span style="color:var(--text)">Code Editor</span>
+        <div class="phx"><span id="edit-status" style="font-size:10px;color:var(--green)">● Saved</span></div>
+      </div>
+      <div class="file-tabs" id="file-tabs">
+        <div class="file-tab active" data-idx="0">🤖 robot_main.ino <span class="tab-close">×</span></div>
+        <div class="file-tab" data-idx="1">📄 motors.h <span class="tab-close">×</span></div>
+        <div class="new-tab" onclick="newFile()">＋</div>
+      </div>
+      <div class="pb" style="display:flex;flex-direction:column">
+        <div style="position:relative;flex:1;overflow:hidden">
+          <div class="line-nums" id="line-nums"></div>
+          <textarea class="code-editor" id="code-editor" spellcheck="false" oninput="onEdit()" onscroll="syncScroll()">#include &lt;Servo.h&gt;
 
-                <!-- MATLAB Command Window -->
-                <div id="matlabCmdWindow" class="command-window" style="display: none;">
-                    <div class="section-header">
-                        <span>Command Window</span>
-                        <button class="btn-small" onclick="togglePanel('matlabCmdWindow')">✕</button>
-                    </div>
-                    <div class="cmd-output" id="cmdOutput"></div>
-                    <input type="text" id="cmdInput" placeholder=">> " class="cmd-input">
-                </div>
+// ── Pin Definitions ──────────────────────
+#define MOTOR_LEFT_FWD   3
+#define MOTOR_LEFT_BWD   4
+#define MOTOR_RIGHT_FWD  5
+#define MOTOR_RIGHT_BWD  6
+#define SERVO_PIN        9
+#define TRIG_PIN         10
+#define ECHO_PIN         11
+#define LED_STATUS       13
 
-                <!-- Console Output -->
-                <div class="console-section">
-                    <div class="section-header">
-                        <span>Output</span>
-                        <button id="clearConsoleBtn" class="btn-small">Clear</button>
-                    </div>
-                    <div id="console" class="console"></div>
-                </div>
-            </div>
+Servo cameraServo;
+int speed      = 180;
+int servoAngle = 90;
 
-            <!-- Right Panel - Simulator & Tools -->
-            <div class="right-panel">
-                <!-- Robot Simulator -->
-                <div class="simulator-section">
-                    <div class="section-header">
-                        <span>Robot Simulator</span>
-                        <button id="resetSimBtn" class="btn-small">Reset</button>
-                    </div>
-                    <canvas id="simulator" width="600" height="600"></canvas>
-                    
-                    <!-- Sensor Display -->
-                    <div class="sensor-display">
-                        <h4>Sensors</h4>
-                        <div class="sensor-item">
-                            <span>Position:</span>
-                            <span id="sensorPos">X: 0, Y: 0</span>
-                        </div>
-                        <div class="sensor-item">
-                            <span>Angle:</span>
-                            <span id="sensorAngle">0°</span>
-                        </div>
-                        <div class="sensor-item">
-                            <span>Distance:</span>
-                            <span id="sensorDist">0 cm</span>
-                        </div>
-                    </div>
-                </div>
+void setup() {
+  Serial.begin(9600);
+  Serial.println("[BOOT] RoboIDE Robot v1.0");
+  pinMode(MOTOR_LEFT_FWD, OUTPUT);
+  pinMode(MOTOR_LEFT_BWD, OUTPUT);
+  pinMode(MOTOR_RIGHT_FWD, OUTPUT);
+  pinMode(MOTOR_RIGHT_BWD, OUTPUT);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  cameraServo.attach(SERVO_PIN);
+  cameraServo.write(servoAngle);
+  pinMode(LED_STATUS, OUTPUT);
+  Serial.println("[OK] All systems initialized");
+  digitalWrite(LED_STATUS, HIGH);
+}
 
-                <!-- Manual Controls -->
-                <div class="control-panel">
-                    <h4>Manual Control</h4>
-                    <div class="control-grid">
-                        <button class="control-btn" data-action="forward">↑</button>
-                        <div class="control-row">
-                            <button class="control-btn" data-action="left">←</button>
-                            <button class="control-btn" data-action="stop">⏹</button>
-                            <button class="control-btn" data-action="right">→</button>
-                        </div>
-                        <button class="control-btn" data-action="backward">↓</button>
-                    </div>
-                </div>
+float getDistance() {
+  digitalWrite(TRIG_PIN, LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  long d = pulseIn(ECHO_PIN, HIGH);
+  return d * 0.034 / 2.0;
+}
 
-                <!-- MATLAB Workspace -->
-                <div id="matlabWorkspace" class="workspace-panel" style="display: none;">
-                    <h4>Workspace</h4>
-                    <div class="workspace-list" id="workspaceList"></div>
-                </div>
+void moveForward()  { analogWrite(MOTOR_LEFT_FWD, speed); analogWrite(MOTOR_RIGHT_FWD, speed); Serial.println("[MOTOR] Forward"); }
+void moveBackward() { analogWrite(MOTOR_LEFT_BWD, speed); analogWrite(MOTOR_RIGHT_BWD, speed); }
+void turnLeft()     { analogWrite(MOTOR_RIGHT_FWD, speed); Serial.println("[MOTOR] Turn Left"); }
+void turnRight()    { analogWrite(MOTOR_LEFT_FWD, speed);  Serial.println("[MOTOR] Turn Right"); }
+void stopMotors()   {
+  digitalWrite(MOTOR_LEFT_FWD, LOW); digitalWrite(MOTOR_LEFT_BWD, LOW);
+  digitalWrite(MOTOR_RIGHT_FWD, LOW); digitalWrite(MOTOR_RIGHT_BWD, LOW);
+  Serial.println("[MOTOR] Stopped");
+}
 
-                <!-- MicroPython File Manager -->
-                <div id="mpyFileManager" class="file-manager" style="display: none;">
-                    <h4>Files</h4>
-                    <div class="file-tree" id="fileTree"></div>
-                </div>
+void loop() {
+  float dist = getDistance();
+  Serial.print("[SENSOR] Distance: "); Serial.print(dist); Serial.println(" cm");
 
-                <!-- Arduino Compilation Output -->
-                <div id="arduinoCompileOutput" class="compile-output" style="display: none;">
-                    <h4>Build Output</h4>
-                    <div class="output-log" id="compileLog"></div>
-                </div>
-            </div>
+  if (dist &lt; 20.0) {
+    stopMotors(); delay(300);
+    moveBackward(); delay(400);
+    turnLeft(); delay(500);
+  } else {
+    moveForward();
+  }
+
+  if (Serial.available()) {
+    String cmd = Serial.readStringUntil('\n'); cmd.trim();
+    if (cmd == "STOP")  stopMotors();
+    if (cmd == "FWD")   moveForward();
+    if (cmd == "BACK")  moveBackward();
+    if (cmd == "LEFT")  turnLeft();
+    if (cmd == "RIGHT") turnRight();
+    if (cmd.startsWith("SPEED:")) { speed = cmd.substring(6).toInt(); Serial.print("[CMD] Speed: "); Serial.println(speed); }
+    if (cmd.startsWith("SERVO:")) { servoAngle = cmd.substring(6).toInt(); cameraServo.write(servoAngle); }
+  }
+  delay(50);
+}</textarea>
         </div>
+      </div>
+      <div class="editor-footer">
+        <span class="ef-tag">Arduino .ino</span>
+        <span id="ef-board">Board: —</span> |
+        <span id="ef-port">Port: —</span> |
+        <span id="ef-cursor">Ln 1, Col 1</span>
+        <span style="margin-left:auto" id="ef-size">—</span>
+      </div>
     </div>
 
-    <!-- Scripts -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/blockly/blockly_compressed.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/blockly/blocks_compressed.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/blockly/en.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/blockly/javascript_compressed.js"></script>
-    <script src="robot-api.js"></script>
-    <script src="simulator.js"></script>
-    <script src="app.js"></script>
+    <!-- PANEL 2: CONNECT + CONFIG -->
+    <div class="panel config-panel">
+      <div class="ph"><span style="color:var(--text)">Connect</span></div>
+      <div class="pb" style="overflow-y:auto">
+        <div class="cfg-section">
+          <div class="cfg-label">Step 2 — USB Connection</div>
+          <div class="conn-status">
+            <div class="conn-dot" id="conn-dot"></div>
+            <span id="conn-text">Not connected</span>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:6px">
+            <button class="btn success" style="flex:1;justify-content:center" onclick="connectUSB()">⚡ Connect USB</button>
+            <button class="btn" onclick="refreshPorts()" title="Refresh">↺</button>
+          </div>
+        </div>
+        <div class="cfg-section">
+          <div class="cfg-label">Step 3a — Select Port</div>
+          <div class="port-list" id="port-list">
+            <div class="port-item selected" onclick="selectPort(this,'COM3')">
+              <div class="port-dot"></div>
+              <div><div class="port-name">COM3</div><div class="port-desc">Arduino Uno</div></div>
+            </div>
+            <div class="port-item" onclick="selectPort(this,'COM7')">
+              <div class="port-dot" style="background:var(--text3)"></div>
+              <div><div class="port-name">COM7</div><div class="port-desc">USB Serial</div></div>
+            </div>
+            <div class="port-item" onclick="selectPort(this,'/dev/ttyUSB0')">
+              <div class="port-dot" style="background:var(--text3)"></div>
+              <div><div class="port-name">/dev/ttyUSB0</div><div class="port-desc">Linux Serial</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="cfg-section">
+          <div class="cfg-label">Step 3b — Select Board</div>
+          <select id="board-select" onchange="boardChanged()">
+            <option value="">— Select board —</option>
+            <option value="arduino:avr:uno" selected>Arduino Uno</option>
+            <option value="arduino:avr:mega">Arduino Mega 2560</option>
+            <option value="arduino:avr:nano">Arduino Nano</option>
+            <option value="arduino:avr:micro">Arduino Micro</option>
+            <option value="arduino:avr:leonardo">Arduino Leonardo</option>
+            <option value="esp32:esp32:esp32">ESP32 Dev Module</option>
+            <option value="esp8266:esp8266:nodemcuv2">NodeMCU ESP8266</option>
+          </select>
+          <div style="margin-top:8px">
+            <div class="cfg-label" style="margin-bottom:5px">Processor</div>
+            <select id="proc-select">
+              <option>ATmega328P</option>
+              <option>ATmega328P (Old Bootloader)</option>
+            </select>
+          </div>
+        </div>
+        <div class="cfg-section">
+          <div class="cfg-label">Baud Rate</div>
+          <select id="baud-select" onchange="baudChanged()">
+            <option>300</option><option>1200</option><option>2400</option>
+            <option>4800</option><option selected>9600</option><option>19200</option>
+            <option>38400</option><option>57600</option><option>115200</option>
+          </select>
+        </div>
+        <div class="cfg-section">
+          <div class="cfg-label">Programmer</div>
+          <select>
+            <option>AVRISP mkII</option><option>USBtinyISP</option><option>Arduino as ISP</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 3: BUILD -->
+    <div class="panel build-panel">
+      <div class="ph"><span style="color:var(--text)">Build</span></div>
+      <div class="pb" style="overflow-y:auto">
+        <div class="build-section">
+          <div class="cfg-label">Step 4 — Compile</div>
+          <div class="progress-wrap"><div class="progress-fill" id="compile-bar" style="width:0%;background:var(--blue)"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:6px">
+            <span id="compile-status">Ready</span><span id="compile-pct">0%</span>
+          </div>
+          <div class="build-log" id="compile-log"><span class="bl-dim">Press ✓ Verify to compile...</span></div>
+          <div style="margin-top:8px" id="size-info"></div>
+        </div>
+        <div class="build-section">
+          <div class="cfg-label">Step 5 — Upload</div>
+          <div class="progress-wrap"><div class="progress-fill" id="upload-bar" style="width:0%;background:var(--green)"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:6px">
+            <span id="upload-status">Waiting...</span><span id="upload-pct">0%</span>
+          </div>
+          <div class="build-log" id="upload-log"><span class="bl-dim">Compile first, then upload...</span></div>
+          <div style="margin-top:6px;font-size:11px" id="upload-info"></div>
+          <div class="upload-overlay" id="upload-overlay">
+            <div class="upload-spinner"></div>
+            <div class="upload-pct" id="ov-pct">0%</div>
+            <div class="upload-bar-wrap"><div class="upload-bar-fill" id="ov-bar" style="width:0%"></div></div>
+            <div class="upload-msg" id="ov-msg">Flashing firmware...</div>
+          </div>
+        </div>
+        <div class="build-section">
+          <div class="cfg-label">Data Lines</div>
+          <div style="display:flex;gap:12px;align-items:center;font-size:11px">
+            <div style="display:flex;align-items:center;gap:5px">
+              <div style="width:8px;height:8px;border-radius:50%;background:var(--blue)" id="tx-led"></div>
+              <span style="color:var(--text2)">TX</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px">
+              <div style="width:8px;height:8px;border-radius:50%;background:var(--orange)" id="rx-led"></div>
+              <span style="color:var(--text2)">RX</span>
+            </div>
+            <span style="color:var(--text3);font-size:10px" id="txrx-status">Idle</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 4: SERIAL MONITOR -->
+    <div class="panel monitor-panel" style="border-right:none">
+      <div class="ph">
+        <span style="color:var(--text)">Serial Monitor</span>
+        <span style="font-size:10px;color:var(--text3)" id="mon-baud">9600 baud</span>
+        <div class="phx">
+          <button class="autoscroll-btn on" id="autoscroll-btn" onclick="toggleAutoscroll()">↓ Autoscroll</button>
+          <button class="btn" style="padding:3px 8px;font-size:11px" onclick="clearMonitor()">Clear</button>
+        </div>
+      </div>
+      <div class="pb" style="display:flex;flex-direction:column">
+        <div class="monitor-toolbar">
+          <span class="mt-label">Line ending:</span>
+          <select style="width:auto;padding:2px 6px;font-size:11px" id="line-end-sel">
+            <option>No line ending</option><option selected>Newline</option>
+            <option>Carriage return</option><option>Both NL &amp; CR</option>
+          </select>
+          <span style="margin-left:auto;font-size:10px;color:var(--text3)" id="mon-stats">RX: 0 bytes</span>
+        </div>
+        <div class="monitor-output" id="monitor-out"></div>
+        <div class="plotter-wrap">
+          <span class="plotter-label">Live Plotter</span>
+          <canvas id="plotter"></canvas>
+        </div>
+        <div class="monitor-input-row">
+          <input class="mon-input" id="mon-input" type="text"
+            placeholder="Send command to Arduino... (FWD, STOP, SPEED:200, SERVO:90)"
+            onkeydown="monKeydown(event)">
+          <button class="mon-send" onclick="sendCommand()">Send ↵</button>
+          <label class="mon-nl"><input type="checkbox" checked id="nl-chk"> NL</label>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="sb-item" id="sb-conn">⬤ Disconnected</div>|
+  <div class="sb-item" id="sb-board">No board</div>|
+  <div class="sb-item" id="sb-port">No port</div>|
+  <div class="sb-item" id="sb-compile-state">Not compiled</div>
+  <div style="margin-left:auto"></div>
+  <div class="sb-item" id="sb-ws">WS: Connecting...</div>|
+  <div class="sb-item" id="sb-time">00:00:00</div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════
+const state = {
+  connected:false, compiled:false, uploaded:false,
+  port:'COM3', board:'arduino:avr:uno', baud:9600,
+  verifying:false, uploading:false, running:false,
+  autoscroll:true, rxBytes:0, simInterval:null,
+  plotData:[], plotMax:80,
+  ws:null
+};
+
+// ════════════════════════════════════════════════════════
+//  WEBSOCKET — connects to Node.js backend on port 3000
+//  Backend sends JSON messages; frontend sends JSON back
+// ════════════════════════════════════════════════════════
+function initWS() {
+  try {
+    state.ws = new WebSocket('ws://localhost:3000');
+
+    state.ws.onopen = () => {
+      document.getElementById('ws-badge').textContent = '⬤ Backend';
+      document.getElementById('ws-badge').className = 'ws-badge ok';
+      document.getElementById('sb-ws').textContent = 'WS: Connected';
+      document.getElementById('sb-ws').className = 'sb-item ok';
+      monLog('sys', 'Backend connected — ws://localhost:3000');
+      // Ask backend to list available serial ports immediately
+      wsSend({ type: 'list_ports' });
+    };
+
+    state.ws.onclose = () => {
+      document.getElementById('ws-badge').textContent = '⬤ Backend';
+      document.getElementById('ws-badge').className = 'ws-badge err';
+      document.getElementById('sb-ws').textContent = 'WS: Offline';
+      document.getElementById('sb-ws').className = 'sb-item err';
+      monLog('sys', 'Backend offline — start server.js and refresh');
+      // Retry every 3 seconds
+      setTimeout(initWS, 3000);
+    };
+
+    state.ws.onerror = () => {
+      monLog('err', 'Cannot reach backend — run: node server.js');
+    };
+
+    // ── Handle all messages from backend ──
+    state.ws.onmessage = (e) => {
+      let msg;
+      try { msg = JSON.parse(e.data); } catch { return; }
+
+      switch (msg.type) {
+
+        // Backend sends updated port list (after scan)
+        case 'ports':
+          renderPortList(msg.data);
+          break;
+
+        // A line of compiler output
+        case 'compile_log':
+          appendCompileLog(msg.data);
+          break;
+
+        // Compilation succeeded — backend sends flash/ram sizes
+        case 'compile_ok':
+          onCompileSuccess(msg.data);
+          break;
+
+        // Compilation failed — backend sends error line + message
+        case 'compile_err':
+          onCompileError(msg.data);
+          break;
+
+        // Upload progress 0-100
+        case 'upload_progress':
+          updateUploadBar(msg.data.percent);
+          break;
+
+        // Upload done
+        case 'upload_ok':
+          onUploadSuccess();
+          break;
+
+        // Upload failed
+        case 'upload_err':
+          onUploadError(msg.data);
+          break;
+
+        // A line received from Arduino serial port
+        case 'serial_rx':
+          monLog('rx', msg.data);
+          blinkTxRx();
+          // Try to parse a number for the plotter
+          const num = parseFloat(msg.data.match(/[\d.]+/)?.[0]);
+          if (!isNaN(num)) pushPlot(num);
+          break;
+
+        // Arduino connected on port
+        case 'connected':
+          onArduinoConnected(msg.data);
+          break;
+
+        // Arduino disconnected
+        case 'disconnected':
+          onArduinoDisconnected();
+          break;
+      }
+    };
+  } catch(err) {
+    monLog('err', 'WebSocket failed: ' + err.message);
+  }
+}
+
+function wsSend(obj) {
+  if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+    state.ws.send(JSON.stringify(obj));
+  } else {
+    monLog('err', 'Backend not connected — cannot send message');
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  STEP 2: CONNECT USB
+//  → tells backend to open the serial port
+// ════════════════════════════════════════════════════════
+function connectUSB() {
+  const dot = document.getElementById('conn-dot');
+  const txt = document.getElementById('conn-text');
+  dot.className = 'conn-dot connecting';
+  txt.textContent = 'Connecting...';
+  setPill(2, 'active');
+  // Send to backend — backend opens SerialPort and replies with 'connected'
+  wsSend({ type: 'connect', port: state.port, baud: state.baud });
+}
+
+function onArduinoConnected(data) {
+  state.connected = true;
+  document.getElementById('conn-dot').className = 'conn-dot connected';
+  document.getElementById('conn-text').textContent = 'Connected — ' + data.port;
+  setPill(2, 'done'); setPill(3, 'active');
+  document.getElementById('sb-conn').className = 'sb-item ok';
+  document.getElementById('sb-conn').textContent = '⬤ ' + data.port;
+  monLog('sys', 'Arduino connected on ' + data.port + ' @ ' + data.baud + ' baud');
+}
+
+function onArduinoDisconnected() {
+  state.connected = false;
+  document.getElementById('conn-dot').className = 'conn-dot error';
+  document.getElementById('conn-text').textContent = 'Disconnected';
+  document.getElementById('sb-conn').className = 'sb-item err';
+  document.getElementById('sb-conn').textContent = '⬤ Disconnected';
+  monLog('sys', 'Arduino disconnected');
+  setPill(2, 'error');
+}
+
+// ════════════════════════════════════════════════════════
+//  STEP 3: PORT & BOARD SELECTION
+// ════════════════════════════════════════════════════════
+function refreshPorts() {
+  monLog('sys', 'Scanning for serial ports...');
+  wsSend({ type: 'list_ports' });
+}
+
+function renderPortList(ports) {
+  // ports = [{ path: "COM3", manufacturer: "Arduino LLC" }, ...]
+  const list = document.getElementById('port-list');
+  list.innerHTML = '';
+  ports.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'port-item' + (p.path === state.port ? ' selected' : '');
+    div.innerHTML = `<div class="port-dot" style="background:${p.path===state.port?'var(--green)':'var(--text3)'}"></div>
+      <div><div class="port-name">${p.path}</div><div class="port-desc">${p.manufacturer||'Serial Port'}</div></div>`;
+    div.onclick = () => selectPort(div, p.path);
+    list.appendChild(div);
+  });
+  if(ports.length) monLog('sys', `Found ${ports.length} port(s)`);
+  else monLog('sys', 'No ports found — check USB connection');
+}
+
+function selectPort(el, port) {
+  document.querySelectorAll('.port-item').forEach(p => p.classList.remove('selected'));
+  el.classList.add('selected');
+  state.port = port;
+  document.getElementById('sb-port').textContent = port;
+  document.getElementById('ef-port').textContent = 'Port: ' + port;
+}
+
+function boardChanged() {
+  const sel = document.getElementById('board-select');
+  state.board = sel.value;
+  const name = sel.options[sel.selectedIndex].text;
+  document.getElementById('sb-board').textContent = name;
+  document.getElementById('ef-board').textContent = 'Board: ' + name;
+  setPill(3, state.port ? 'done' : 'active');
+}
+
+function baudChanged() {
+  state.baud = parseInt(document.getElementById('baud-select').value);
+  document.getElementById('mon-baud').textContent = state.baud + ' baud';
+}
+
+boardChanged();
+
+// ════════════════════════════════════════════════════════
+//  STEP 4: COMPILE (✓ Verify)
+//  → sends code to backend which runs arduino-cli compile
+//  → backend streams compile_log lines back via WS
+// ════════════════════════════════════════════════════════
+function doVerify() {
+  if (state.verifying || state.uploading) return;
+  state.verifying = true; state.compiled = false;
+  document.getElementById('btn-verify').disabled = true;
+  document.getElementById('btn-upload').disabled = true;
+  setPill(4, 'active');
+  document.getElementById('compile-log').innerHTML = '';
+  document.getElementById('compile-bar').style.width = '5%';
+  document.getElementById('compile-status').textContent = 'Compiling...';
+  document.getElementById('compile-pct').textContent = '0%';
+
+  // Send code + board FQBN to backend
+  wsSend({
+    type: 'compile',
+    code: document.getElementById('code-editor').value,
+    board: state.board || 'arduino:avr:uno'
+  });
+}
+
+function appendCompileLog(line) {
+  const log = document.getElementById('compile-log');
+  const span = document.createElement('span');
+  const lower = line.toLowerCase();
+  span.className = lower.includes('error') ? 'bl-err'
+                 : lower.includes('warning') ? 'bl-warn'
+                 : lower.includes('ok') || lower.includes('success') ? 'bl-ok'
+                 : 'bl-dim';
+  span.textContent = line;
+  log.appendChild(span);
+  log.appendChild(document.createElement('br'));
+  log.scrollTop = log.scrollHeight;
+  // Animate progress bar (rough estimate)
+  const cur = parseInt(document.getElementById('compile-bar').style.width) || 5;
+  if (cur < 90) {
+    document.getElementById('compile-bar').style.width = (cur + 8) + '%';
+    document.getElementById('compile-pct').textContent = (cur + 8) + '%';
+  }
+}
+
+function onCompileSuccess(data) {
+  // data = { flash: 8450, flashMax: 32256, ram: 390, ramMax: 2048 }
+  state.verifying = false; state.compiled = true;
+  document.getElementById('compile-bar').style.width = '100%';
+  document.getElementById('compile-bar').style.background = 'var(--green)';
+  document.getElementById('compile-pct').textContent = '100%';
+  document.getElementById('compile-status').textContent = 'Compiled OK';
+  document.getElementById('size-info').innerHTML =
+    `<div class="size-row"><span>Flash</span><span class="size-val">${data.flash} / ${data.flashMax} bytes (${Math.round(data.flash/data.flashMax*100)}%)</span></div>`+
+    `<div class="size-row"><span>RAM</span><span class="size-val">${data.ram} / ${data.ramMax} bytes (${Math.round(data.ram/data.ramMax*100)}%)</span></div>`;
+  document.getElementById('ef-size').textContent = data.flash + ' bytes';
+  document.getElementById('sb-compile-state').className = 'sb-item ok';
+  document.getElementById('sb-compile-state').textContent = 'Compiled OK';
+  setPill(4, 'done'); setPill(5, 'active');
+  document.getElementById('btn-verify').disabled = false;
+  document.getElementById('btn-upload').disabled = false;
+  monLog('sys', '✓ Compilation successful — ready to upload');
+}
+
+function onCompileError(data) {
+  // data = { line: 12, message: "expected ';' before '}'" }
+  state.verifying = false;
+  document.getElementById('compile-bar').style.background = 'var(--red)';
+  document.getElementById('compile-status').textContent = 'Error on line ' + (data.line || '?');
+  document.getElementById('sb-compile-state').className = 'sb-item err';
+  document.getElementById('sb-compile-state').textContent = 'Compile error';
+  setPill(4, 'error');
+  document.getElementById('btn-verify').disabled = false;
+  document.getElementById('btn-upload').disabled = false;
+  monLog('err', 'Compile error: ' + data.message);
+}
+
+// ════════════════════════════════════════════════════════
+//  STEP 5: UPLOAD (→ Upload)
+//  → backend closes serial, runs arduino-cli upload, reopens serial
+//  → backend streams upload_progress back via WS
+// ════════════════════════════════════════════════════════
+function doUpload() {
+  if (!state.compiled) { monLog('err', 'Compile first before uploading'); return; }
+  if (!state.connected && !confirm('Arduino not connected. Try anyway?')) return;
+  if (state.uploading) return;
+  state.uploading = true;
+  document.getElementById('btn-upload').style.display = 'none';
+  document.getElementById('btn-verify').disabled = true;
+  document.getElementById('btn-stop').style.display = '';
+  document.getElementById('upload-overlay').classList.add('show');
+  document.getElementById('upload-log').innerHTML = '';
+  setPill(5, 'active');
+
+  // Backend will: close serial → arduino-cli upload → reopen serial
+  wsSend({ type: 'upload', port: state.port, board: state.board });
+}
+
+function updateUploadBar(pct) {
+  document.getElementById('upload-bar').style.width = pct + '%';
+  document.getElementById('upload-pct').textContent = pct + '%';
+  document.getElementById('ov-pct').textContent = pct + '%';
+  document.getElementById('ov-bar').style.width = pct + '%';
+  document.getElementById('upload-status').textContent = 'Uploading ' + pct + '%';
+  const log = document.getElementById('upload-log');
+  log.innerHTML += `<span class="bl-dim">Writing flash... ${pct}%</span><br>`;
+  log.scrollTop = log.scrollHeight;
+  blinkTxRx();
+}
+
+function onUploadSuccess() {
+  state.uploading = false; state.uploaded = true; state.running = true;
+  document.getElementById('upload-overlay').classList.remove('show');
+  document.getElementById('btn-upload').style.display = '';
+  document.getElementById('btn-stop').style.display = 'none';
+  document.getElementById('btn-verify').disabled = false;
+  document.getElementById('upload-bar').style.background = 'var(--green)';
+  document.getElementById('upload-status').textContent = 'Upload complete';
+  document.getElementById('upload-info').innerHTML = '<span style="color:var(--green)">✓ Arduino is running your code</span>';
+  setPill(5, 'done'); setPill(6, 'active');
+  monLog('sys', '✓ Upload successful — Arduino is running');
+}
+
+function onUploadError(msg) {
+  state.uploading = false;
+  document.getElementById('upload-overlay').classList.remove('show');
+  document.getElementById('btn-upload').style.display = '';
+  document.getElementById('btn-stop').style.display = 'none';
+  document.getElementById('btn-verify').disabled = false;
+  document.getElementById('upload-bar').style.background = 'var(--red)';
+  document.getElementById('upload-status').textContent = 'Upload failed';
+  setPill(5, 'error');
+  monLog('err', 'Upload failed: ' + msg);
+}
+
+function doStop() {
+  state.uploading = false;
+  document.getElementById('upload-overlay').classList.remove('show');
+  document.getElementById('btn-upload').style.display = '';
+  document.getElementById('btn-stop').style.display = 'none';
+  document.getElementById('btn-verify').disabled = false;
+  wsSend({ type: 'disconnect' });
+  monLog('sys', 'Stopped by user');
+}
+
+// ════════════════════════════════════════════════════════
+//  STEP 6 & 7: SERIAL MONITOR — send/receive via WS
+// ════════════════════════════════════════════════════════
+let monRxBytes = 0;
+function monLog(type, msg) {
+  const out = document.getElementById('monitor-out');
+  const now = new Date(), ts = now.toTimeString().slice(0, 8);
+  const cls = type==='rx'?'mon-rx':type==='tx'?'mon-tx':type==='err'?'mon-err':'mon-sys';
+  const prefix = type==='rx'?'← ':type==='tx'?'→ ':'  ';
+  const d = document.createElement('div'); d.className = 'mon-line';
+  d.innerHTML = `<span class="mon-ts">${ts}</span><span class="${cls}">${prefix}${msg}</span>`;
+  out.appendChild(d);
+  monRxBytes += msg.length;
+  document.getElementById('mon-stats').textContent = 'RX: ' + monRxBytes + ' bytes';
+  if (state.autoscroll) out.scrollTop = out.scrollHeight;
+}
+
+function sendCommand() {
+  const inp = document.getElementById('mon-input');
+  const cmd = inp.value.trim(); if (!cmd) return;
+  monLog('tx', cmd);
+  // Send to backend → backend writes to physical serial port
+  wsSend({ type: 'serial_tx', data: cmd + '\n' });
+  blinkTxRx();
+  inp.value = '';
+}
+
+function monKeydown(e) { if (e.key === 'Enter') sendCommand(); }
+function clearMonitor() { document.getElementById('monitor-out').innerHTML = ''; monRxBytes = 0; }
+function toggleAutoscroll() {
+  state.autoscroll = !state.autoscroll;
+  const b = document.getElementById('autoscroll-btn');
+  b.className = 'autoscroll-btn' + (state.autoscroll ? ' on' : '');
+  b.textContent = (state.autoscroll ? '↓ ' : '— ') + 'Autoscroll';
+}
+
+// ════════════════════════════════════════════════════════
+//  EDITOR HELPERS
+// ════════════════════════════════════════════════════════
+function updateLineNums() {
+  const ta = document.getElementById('code-editor');
+  const lines = ta.value.split('\n').length;
+  document.getElementById('line-nums').innerHTML =
+    Array.from({length:lines},(_,i)=>`<span class="line-num">${i+1}</span>`).join('');
+}
+function syncScroll() {
+  document.getElementById('line-nums').scrollTop = document.getElementById('code-editor').scrollTop;
+}
+function onEdit() {
+  updateLineNums();
+  document.getElementById('edit-status').textContent = '● Modified';
+  document.getElementById('edit-status').style.color = 'var(--yellow)';
+  setPill(1, 'active');
+}
+function saveFile() {
+  document.getElementById('edit-status').textContent = '● Saved';
+  document.getElementById('edit-status').style.color = 'var(--green)';
+  setPill(1, 'done');
+}
+function newFile() {
+  const name = prompt('File name:', 'new_sketch.ino'); if (!name) return;
+  const tabs = document.getElementById('file-tabs');
+  const nt = document.querySelector('.new-tab');
+  const div = document.createElement('div');
+  div.className = 'file-tab';
+  div.innerHTML = `📄 ${name} <span class="tab-close">×</span>`;
+  tabs.insertBefore(div, nt);
+}
+document.querySelectorAll('.file-tab').forEach((t,i)=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.file-tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+}));
+updateLineNums();
+
+// ════════════════════════════════════════════════════════
+//  UI HELPERS
+// ════════════════════════════════════════════════════════
+function setPill(n, mode) {
+  document.getElementById('pill'+n).className = 'step-pill ' + mode;
+}
+function blinkTxRx() {
+  const tx=document.getElementById('tx-led'), rx=document.getElementById('rx-led');
+  const st=document.getElementById('txrx-status');
+  tx.style.filter='brightness(3)'; rx.style.filter='brightness(3)';
+  st.textContent='Active'; st.style.color='var(--green)';
+  setTimeout(()=>{ tx.style.filter=''; rx.style.filter=''; st.textContent='Idle'; st.style.color=''; }, 200);
+}
+function updateClock() {
+  document.getElementById('sb-time').textContent = new Date().toTimeString().slice(0,8);
+  document.getElementById('mon-baud').textContent = document.getElementById('baud-select').value + ' baud';
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ════════════════════════════════════════════════════════
+//  LIVE PLOTTER
+// ════════════════════════════════════════════════════════
+const plotCanvas = document.getElementById('plotter');
+const plotCtx = plotCanvas.getContext('2d');
+function initPlotter() {
+  plotCanvas.width = (plotCanvas.offsetWidth || 400) * 2;
+  plotCanvas.height = 60 * 2;
+  for (let i=0;i<80;i++) state.plotData.push(0);
+  drawPlot();
+}
+function pushPlot(val) {
+  state.plotData.push(val);
+  if (state.plotData.length > state.plotMax) state.plotData.shift();
+  drawPlot();
+}
+function drawPlot() {
+  const c=plotCtx, w=plotCanvas.width, h=plotCanvas.height;
+  c.clearRect(0,0,w,h);
+  c.strokeStyle='rgba(57,211,83,0.15)'; c.lineWidth=1;
+  for(let y=0;y<h;y+=h/4){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}
+  c.beginPath(); c.strokeStyle='#39d353'; c.lineWidth=2;
+  const step=w/(state.plotMax-1);
+  state.plotData.forEach((v,i)=>{
+    const x=i*step, y=h-(Math.min(v,100)/100*h);
+    i===0?c.moveTo(x,y):c.lineTo(x,y);
+  });
+  c.stroke();
+}
+initPlotter();
+
+// ════════════════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════════════════
+monLog('sys', 'RoboIDE booting...');
+monLog('sys', 'Connecting to backend at ws://localhost:3000');
+initWS();  // ← Start WebSocket connection to Node.js backend
+</script>
 </body>
 </html>
